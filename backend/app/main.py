@@ -1,8 +1,10 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
-from .config import get_settings
+from .config import ROOT_DIR, get_settings
 from .database import SessionLocal, init_db
 from .routers import curriculum, mistakes, practice, progress, questions, settings as settings_router, workspace
 from .seed.seeder import seed_database
@@ -47,6 +49,22 @@ def create_app() -> FastAPI:
     @app.get("/api/health")
     def health_check():
         return {"status": "ok", "app": cfg.app_name, "version": cfg.app_version}
+
+    # Serve built React frontend in single-container production deployments (e.g. Hugging Face Spaces)
+    frontend_dist = ROOT_DIR / "frontend" / "dist"
+    if frontend_dist.exists() and (frontend_dist / "index.html").exists():
+        assets_dir = frontend_dist / "assets"
+        if assets_dir.exists():
+            app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+
+        @app.get("/{full_path:path}", include_in_schema=False)
+        def serve_spa(full_path: str):
+            if full_path.startswith("api/"):
+                raise HTTPException(status_code=404, detail="API endpoint not found")
+            candidate = (frontend_dist / full_path).resolve()
+            if full_path and candidate.is_file() and str(candidate).startswith(str(frontend_dist.resolve())):
+                return FileResponse(candidate)
+            return FileResponse(frontend_dist / "index.html")
 
     return app
 

@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Generator
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
@@ -9,8 +10,22 @@ class Base(DeclarativeBase):
     pass
 
 
+def normalize_database_url(url: str) -> str:
+    """Normalizes cloud PostgreSQL URLs (postgres:// -> postgresql+psycopg2://) and ensures SQLite parent dirs exist."""
+    cleaned = url.strip()
+    if cleaned.startswith("postgres://"):
+        return cleaned.replace("postgres://", "postgresql+psycopg2://", 1)
+    if cleaned.startswith("postgresql://"):
+        return cleaned.replace("postgresql://", "postgresql+psycopg2://", 1)
+    if cleaned.startswith("sqlite:///"):
+        db_file = cleaned[len("sqlite:///"):]
+        if db_file and db_file != ":memory:":
+            Path(db_file).parent.mkdir(parents=True, exist_ok=True)
+    return cleaned
+
+
 def build_engine(database_url: str | None = None):
-    url = database_url or get_settings().database_url
+    url = normalize_database_url(database_url or get_settings().database_url)
     connect_args = {}
     if url.startswith("sqlite"):
         connect_args = {"check_same_thread": False}
