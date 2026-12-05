@@ -446,15 +446,26 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
               <Save className="w-3.5 h-3.5" /> {saving ? 'Saving...' : 'Save'}
             </button>
 
-            <a
-              href={api.workspacePdfUrl(workspace.id)}
-              target="_blank"
-              rel="noreferrer"
-              className="yeti-btn-secondary px-2.5 py-1.5 text-xs flex items-center gap-1"
-              data-testid="workspace-pdf-link"
-            >
-              <FileDown className="w-3.5 h-3.5" /> PDF
-            </a>
+            {import.meta.env.VITE_STATIC_MODE === 'true' ? (
+              <button
+                type="button"
+                onClick={() => api.downloadWorkspacePdf({ ...workspace, canvas_pages: pages, typed_steps: steps, final_answer: finalAnswer })}
+                className="yeti-btn-secondary px-2.5 py-1.5 text-xs flex items-center gap-1"
+                data-testid="workspace-pdf-btn"
+              >
+                <FileDown className="w-3.5 h-3.5" /> PDF
+              </button>
+            ) : (
+              <a
+                href={api.workspacePdfUrl(workspace.id)}
+                target="_blank"
+                rel="noreferrer"
+                className="yeti-btn-secondary px-2.5 py-1.5 text-xs flex items-center gap-1"
+                data-testid="workspace-pdf-link"
+              >
+                <FileDown className="w-3.5 h-3.5" /> PDF
+              </a>
+            )}
 
             <button
               type="button"
@@ -537,7 +548,7 @@ export const WorkspacePanel: React.FC<WorkspacePanelProps> = ({
                 setPages(next);
                 markDirty();
               }}
-              onExportPdf={() => window.open(api.workspacePdfUrl(workspace.id), '_blank')}
+              onExportPdf={() => api.downloadWorkspacePdf({ ...workspace, canvas_pages: pages, typed_steps: steps, final_answer: finalAnswer })}
             />
 
             {/* Handwriting OCR Review Box — never silently guesses unclear handwriting */}

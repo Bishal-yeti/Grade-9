@@ -7,8 +7,10 @@ import type {
   WorkspaceDetail,
   WorkspaceSummary,
 } from '../types';
+import { exportWorkspacePdfClient, localBackend } from '../staticEngine/localBackend';
 
 const BASE = '';
+export const IS_STATIC_MODE = import.meta.env.VITE_STATIC_MODE === 'true';
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
@@ -22,11 +24,8 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   return res.json();
 }
 
-export const api = {
-  // Health
+const serverApi = {
   health: () => request<{ status: string; app: string; version: string }>('/api/health'),
-
-  // Curriculum & Lessons
   getUnits: (category?: string) =>
     request<CurriculumUnit[]>(`/api/curriculum/units${category ? `?category=${encodeURIComponent(category)}` : ''}`),
   getSpecGrid: () => request<Record<string, any>>('/api/curriculum/spec-grid'),
@@ -38,8 +37,6 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ completed, time_spent_seconds: timeSpentSeconds }),
     }),
-
-  // Questions & Math Verification
   listQuestions: (params?: { chapter_id?: string; difficulty?: number; question_type?: string }) => {
     const qs = new URLSearchParams();
     if (params?.chapter_id) qs.set('chapter_id', params.chapter_id);
@@ -91,8 +88,6 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
-
-  // Workspaces
   listWorkspaces: () => request<WorkspaceSummary[]>('/api/workspaces'),
   createWorkspace: (body: { title?: string; question_id?: string; chapter_id?: string }) =>
     request<WorkspaceDetail>('/api/workspaces', {
@@ -123,9 +118,6 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify(body),
     }),
-  workspacePdfUrl: (workspaceId: string) => `/api/workspaces/${workspaceId}/export-pdf`,
-
-  // Practice & Exams
   startPractice: (body: {
     mode: string;
     chapter_id?: string | null;
@@ -166,8 +158,6 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
-
-  // Mistakes & Progress
   getMistakes: (params?: { chapter_id?: string; error_category?: string; include_resolved?: boolean }) => {
     const qs = new URLSearchParams();
     if (params?.chapter_id) qs.set('chapter_id', params.chapter_id);
@@ -182,8 +172,6 @@ export const api = {
       body: JSON.stringify({ resolved }),
     }),
   getDashboard: () => request<DashboardAnalytics>('/api/progress/dashboard'),
-
-  // Settings & Data Management
   getSettings: () => request<Record<string, any>>('/api/settings'),
   updateSettings: (body: Record<string, any>) =>
     request<Record<string, any>>('/api/settings', {
@@ -197,4 +185,16 @@ export const api = {
       body: JSON.stringify(payload),
     }),
   deletePersonalData: () => request<{ cleared: boolean; message: string }>('/api/settings/personal-data', { method: 'DELETE' }),
+};
+
+export const api = {
+  ...(IS_STATIC_MODE ? localBackend : serverApi),
+  workspacePdfUrl: (workspaceId: string) => `/api/workspaces/${workspaceId}/export-pdf`,
+  downloadWorkspacePdf: (ws: WorkspaceDetail) => {
+    if (IS_STATIC_MODE) {
+      exportWorkspacePdfClient(ws);
+    } else {
+      window.open(`/api/workspaces/${ws.id}/export-pdf`, '_blank');
+    }
+  },
 };

@@ -3,8 +3,8 @@ title: Yeti Math Lab
 emoji: 🏔️
 colorFrom: green
 colorTo: blue
-sdk: docker
-app_port: 7860
+sdk: static
+app_file: dist/index.html
 short_description: Nepal Grade 9 Optional Mathematics (CDC 2081/2082)
 ---
 
@@ -14,9 +14,16 @@ A complete, production-ready educational learning and practice application built
 
 ---
 
-## Run Online for Free (Hugging Face Spaces – No PC Installation Required)
+## Run Online for Free (Hugging Face Static Space `sdk: static` — Never Sleeps, Zero Compute Required)
 
-This repository is pre-configured with a multi-stage [Dockerfile](Dockerfile) and Hugging Face Spaces metadata (`sdk: docker`, `app_port: 7860`), so FastAPI serves both the SymPy API and the built React frontend from one free container.
+This repository includes a pre-built **100% Static Browser Edition** in `dist/` configured with `sdk: static` and `app_file: dist/index.html`. Everything runs directly in your browser (all 13 verified CDC Grade 9 chapters, Konva handwriting canvas, LaTeX equation editor, deterministic math verifier, step inspector & red/green annotations, 75-mark exam, Mistake Notebook, client-side PDF export, and persistent browser storage).
+
+1. Create a Space at https://huggingface.co/new-space with **SDK: Static** (Blank template, completely free).
+2. Push this repository (`Bishal-yeti/Grade-9`) to your Space, OR upload the `dist/` folder + `README.md` directly in the browser under **Files → Add file**.
+3. Your permanent URL goes live immediately (`https://<YOUR_HF_USERNAME>-yeti-math-lab.hf.space`) with zero build wait time and never sleeps!
+4. Use **Settings → Export / Import Study Data (JSON)** anytime to back up or transfer your browser-saved progress between devices.
+
+*(Full-stack FastAPI + SymPy + SQLite/PostgreSQL mode is also preserved in `backend/` and `Dockerfile` for local use or GitHub Codespaces.)*
 
 ### Step 1: Create a Free Space
 1. Sign in (or create a free account) at https://huggingface.co/new-space
